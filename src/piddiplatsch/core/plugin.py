@@ -31,6 +31,7 @@ class PluginSpec:
     make_processor: ProcessorFactory
     description: str | None = None
     catalog_index: Callable[[str], tuple[str, int]] = dataset_version_index
+    mapping_enabled: bool = True
 
     def __post_init__(self) -> None:
         name = normalize_project_id(self.name)

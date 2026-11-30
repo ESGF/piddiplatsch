@@ -6,7 +6,7 @@ from pathlib import Path
 
 from piddiplatsch.commands.helper import validate_date_selection
 from piddiplatsch.core.pipeline import configured_projects
-from piddiplatsch.core.registry import get_plugins
+from piddiplatsch.core.registry import get_mapping_plugins
 from piddiplatsch.exceptions import BatchError
 from piddiplatsch.result import FeedResult
 from piddiplatsch.runners.sync import SyncWorker
@@ -38,7 +38,9 @@ def map_catalog(
     if offset < 0:
         raise ValueError("offset cannot be negative")
     validate_date_selection(input_date, from_date, to_date)
-    selected = get_plugins(configured_projects() if projects is None else projects)
+    selected = get_mapping_plugins(
+        configured_projects() if projects is None else projects
+    )
     worker = SyncWorker(
         projects=tuple(plugin.name for plugin in selected),
         progress=progress,

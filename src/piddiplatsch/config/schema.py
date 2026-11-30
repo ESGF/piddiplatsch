@@ -421,7 +421,11 @@ def validate_config(data: dict) -> tuple[list[str], list[str]]:
     except ValueError as exc:
         return [str(exc)], warnings
     warnings.extend(_typo_warnings(cfg))
-    names = {resolved.get_handle_profile(plugin.name) for plugin in selected}
+    names = {
+        resolved.get_handle_profile(plugin.name)
+        for plugin in selected
+        if plugin.mapping_enabled
+    }
     unknown = names - cfg.handles.profiles.keys()
     if unknown:
         return [
@@ -439,7 +443,8 @@ def validate_config(data: dict) -> tuple[list[str], list[str]]:
     warnings.extend(
         f"[plugins.{plugin.name}].landing_page_url not set; landing pages may be missing"
         for plugin in selected
-        if resolved.get_plugin(plugin.name, "landing_page_url") in (None, "")
+        if plugin.mapping_enabled
+        and resolved.get_plugin(plugin.name, "landing_page_url") in (None, "")
     )
 
     return errors, warnings

@@ -4,6 +4,8 @@
 
 ### Added
 
+- Catalog-only `obs4mips` placeholder accepts obs4MIPs harvest events and retains
+  pending work without creating Handles; mapping and sync omit it from `all`.
 - Opt-in, named PATCH compatibility rules for all harvest projects and dump
   replay, starting with `missing_asset_alternate`, with warnings and per-rule
   repair counts in `piddi top`.

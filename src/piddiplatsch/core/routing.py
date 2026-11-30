@@ -9,7 +9,7 @@ from typing import Any
 from piddiplatsch.result import ProcessingResult
 
 from .plugin import normalize_project_id
-from .registry import get_plugins
+from .registry import get_mapping_plugins
 
 logger = logging.getLogger(__name__)
 
@@ -76,7 +76,7 @@ class ProjectRouter:
         catalogs=None,
         version_history: bool = False,
     ) -> None:
-        self.plugins = get_plugins(projects)
+        self.plugins = get_mapping_plugins(projects)
         kwargs = dict(processor_kwargs or {})
         kwargs.setdefault("publish", publish)
         kwargs.setdefault("handle_profile", handle_profile)

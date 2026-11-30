@@ -37,7 +37,16 @@ such as `"bootstrap.servers"`. Local Docker tests use `tests/config.toml`, which
 selects `PLAINTEXT` and a mock Handle server.
 
 Supported project names are `cmip6`, `cmip6plus`, `cmip7`, and `cordex-cmip6`.
-`consumer.projects` selects mapping and sync projects; `"all"` selects all plugins.
+`obs4mips` is also registered as a catalog-only placeholder: harvest accepts
+`obs4MIPs` events and retains catalog snapshots and pending work, but creates no
+Handles. Mapping and sync exclude it from `"all"`; selecting it explicitly reports
+that PID mapping is not implemented. Leave it out of named `consumer.projects`
+selections. Item IDs are indexed as opaque identities with version zero until
+obs4MIPs PID and version rules are agreed; existing catalog indexes will need
+rebuilding when those rules are implemented. Raw event dumps remain available
+for replay.
+
+`consumer.projects` selects mapping and sync projects; `"all"` selects all plugins with PID mapping.
 Harvest stores every registered project it encounters. Unknown projects stop
 harvest by default; `catalog.ignore_unknown_projects = true` archives and skips
 them. Malformed events still stop harvest.
