@@ -26,7 +26,7 @@ from piddiplatsch.core.pipeline import (
     configured_projects,
     process_messages,
 )
-from piddiplatsch.core.registry import get_plugins
+from piddiplatsch.core.registry import get_mapping_plugins
 from piddiplatsch.exceptions import (
     BatchError,
     CatalogError,
@@ -230,8 +230,8 @@ class SyncWorker:
         if retries is not None:
             settings["publish_retries"] = retries
         settings = BatchConfig.model_validate(settings).model_dump()
-        configured = get_plugins(configured_projects())
-        self.plugins = get_plugins(projects) if projects else configured
+        configured = get_mapping_plugins(configured_projects())
+        self.plugins = get_mapping_plugins(projects) if projects else configured
         configured_names = {plugin.name for plugin in configured}
         for plugin in self.plugins:
             if require_configured and plugin.name not in configured_names:

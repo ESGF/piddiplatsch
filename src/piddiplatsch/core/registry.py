@@ -66,6 +66,19 @@ def get_plugins(names: Iterable[str] | str) -> list[PluginSpec]:
     return [get_plugin(name) for name in normalized_names]
 
 
+def get_mapping_plugins(names: Iterable[str] | str) -> list[PluginSpec]:
+    """Select mappers, excluding catalog-only placeholders from ``all``."""
+    plugins = get_plugins(names)
+    if isinstance(names, str) and normalize_project_id(names) == "all":
+        return [plugin for plugin in plugins if plugin.mapping_enabled]
+    for plugin in plugins:
+        if not plugin.mapping_enabled:
+            raise ValueError(
+                f"Project {plugin.name!r} is catalog-only; PID mapping is not implemented"
+            )
+    return plugins
+
+
 def list_plugins() -> list[str]:
     return sorted(_PLUGINS)
 
@@ -80,8 +93,10 @@ from piddiplatsch.plugins.cmip7.plugin import plugin as cmip7_plugin  # noqa: E4
 from piddiplatsch.plugins.cordex_cmip6.plugin import (  # noqa: E402
     plugin as cordex_cmip6_plugin,
 )
+from piddiplatsch.plugins.obs4mips.plugin import plugin as obs4mips_plugin  # noqa: E402
 
 register_plugin(cmip6_plugin)
 register_plugin(cmip6plus_plugin)
 register_plugin(cmip7_plugin)
 register_plugin(cordex_cmip6_plugin)
+register_plugin(obs4mips_plugin)
