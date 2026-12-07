@@ -1,7 +1,7 @@
 # Piddiplatsch
 
 Piddiplatsch reads ESGF STAC publications from Kafka and registers persistent
-identifiers with the Handle System for CMIP6, CMIP6Plus, CMIP7, and CORDEX-CMIP6.
+identifiers with the Handle System for CMIP6, CMIP6Plus, CMIP7, CORDEX-CMIP6, and obs4MIPs.
 
 For a Linux service, follow the
 [Ansible deployment guide](https://esgf.github.io/piddiplatsch/deployment/).

@@ -316,6 +316,7 @@ class PluginsConfig(BaseModel):
     cmip6: ProjectPluginConfig | None = None
     cmip6plus: ProjectPluginConfig | None = None
     cmip7: ProjectPluginConfig | None = None
+    obs4mips: ProjectPluginConfig | None = None
     cordex_cmip6: ProjectPluginConfig | None = Field(None, alias="cordex-cmip6")
 
 
@@ -344,7 +345,7 @@ class AppConfig(BaseModel):
                 raise ValueError(
                     "[handle] is not supported; use [handles.profiles.<name>]"
                 )
-            for project in ("cmip6", "cmip6plus", "cmip7", "cordex-cmip6"):
+            for project in ("cmip6", "cmip6plus", "cmip7", "cordex-cmip6", "obs4mips"):
                 if project in data:
                     raise ValueError(
                         f"[{project}] is not supported; use [plugins.{project}]"

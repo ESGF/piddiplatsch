@@ -45,7 +45,7 @@ def test_production_defaults_stop_on_first_error():
 def test_project_priorities_default_to_equal_weights():
     settings = Config()
     assert ProjectPluginConfig().priority == 100
-    for project in ("cmip6", "cmip6plus", "cmip7", "cordex-cmip6"):
+    for project in ("cmip6", "cmip6plus", "cmip7", "cordex-cmip6", "obs4mips"):
         assert settings.get_sync_priority(project) == 100
     settings._set("plugins", "cmip7", {})
     assert settings.get_sync_priority("cmip7") == 100

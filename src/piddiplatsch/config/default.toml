@@ -225,6 +225,18 @@ excluded_asset_keys = ["reference_file", "globus", "thumbnail", "quicklook"]
 [plugins.cmip6plus.stac]
 collection = "CMIP6Plus"
 
+[plugins.obs4mips]
+priority = 100
+max_errors = 1
+# handle = "profile-name"
+force_dataset_pid = false
+landing_page_url = "https://handle-esgf.dkrz.de/lp"
+max_parts = -1
+excluded_asset_keys = ["reference_file", "globus", "thumbnail", "quicklook"]
+
+[plugins.obs4mips.stac]
+collection = "obs4MIPs"
+
 [lookup]
 # Dataset version lookup: local catalog by default; "stac" is an explicit alternative.
 # This switch controls standalone lookup adapter calls only.

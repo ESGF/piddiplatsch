@@ -33,7 +33,7 @@ the current batch.
 
 ## Projects
 
-Built-in plugins support CMIP6, CMIP6Plus, CMIP7, and CORDEX-CMIP6. They share
+Built-in plugins support CMIP6, CMIP6Plus, CMIP7, CORDEX-CMIP6, and obs4MIPs. They share
 mapping logic and Handle models, with project-specific PID fields and metadata.
 Registration is explicit; there is no external plugin discovery.
 

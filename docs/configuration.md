@@ -36,15 +36,18 @@ Kafka defaults to `SASL_SSL` with `PLAIN` authentication. Quote dotted Kafka key
 such as `"bootstrap.servers"`. Local Docker tests use `tests/config.toml`, which
 selects `PLAINTEXT` and a mock Handle server.
 
-Supported project names are `cmip6`, `cmip6plus`, `cmip7`, and `cordex-cmip6`.
-`obs4mips` is also registered as a catalog-only placeholder: harvest accepts
-`obs4MIPs` events and retains catalog snapshots and pending work, but creates no
-Handles. Mapping and sync exclude it from `"all"`; selecting it explicitly reports
-that PID mapping is not implemented. Leave it out of named `consumer.projects`
-selections. Item IDs are indexed as opaque identities with version zero until
-obs4MIPs PID and version rules are agreed; existing catalog indexes will need
-rebuilding when those rules are implemented. Raw event dumps remain available
-for replay.
+Supported project names are `cmip6`, `cmip6plus`, `cmip7`, `cordex-cmip6`, and
+`obs4mips`. The obs4MIPs plugin accepts the `obs4MIPs` collection, uses
+`obs4mips:pid` for dataset PIDs and `obs4mips:tracking_id` for file PIDs, and
+indexes the final `.v<digits>` item ID component as the dataset version. Missing
+source PIDs use the shared deterministic UUID fallback. Source PID suffixes
+are written under the configured Handle prefix, as for the other plugins.
+Configure overrides under `[plugins.obs4mips]`; its STAC collection defaults to
+`obs4MIPs`. Mapping and sync include it in `"all"`.
+
+Catalogs created by the earlier catalog-only obs4MIPs placeholder used opaque
+item IDs and version zero. Those existing indexes must be rebuilt from original
+events before using obs4MIPs version history; see [Restore from backups](recovery.md#restore-from-backups).
 
 `consumer.projects` selects mapping and sync projects; `"all"` selects all plugins with PID mapping.
 Harvest stores every registered project it encounters. Unknown projects stop

@@ -1,1 +1,1 @@
-"""Catalog-only obs4MIPs support pending agreed PID mapping rules."""
+"""obs4MIPs STAC publication mapping to dataset and file Handles."""
