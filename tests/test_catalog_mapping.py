@@ -34,7 +34,9 @@ def handles(output_dir, project):
     ]
 
 
-@pytest.mark.parametrize("project", ["cmip6", "cmip6plus", "cmip7", "cordex-cmip6"])
+@pytest.mark.parametrize(
+    "project", ["cmip6", "cmip6plus", "cmip7", "cordex-cmip6", "obs4mips"]
+)
 @pytest.mark.parametrize("history", [True, False])
 def test_map_predecessor_is_nearest_strictly_older_version_without_remote_lookup(
     tmp_path, publication_sample, monkeypatch, caplog, project, history

@@ -1,7 +1,7 @@
 # Piddiplatsch
 
 Piddiplatsch (Piddi) reads ESGF STAC events from Kafka and registers persistent
-identifiers with the Handle System for CMIP6, CMIP6Plus, CMIP7, and CORDEX-CMIP6.
+identifiers with the Handle System for CMIP6, CMIP6Plus, CMIP7, CORDEX-CMIP6, and obs4MIPs.
 
 1. **Harvest** stores events and current STAC records locally.
 2. **Map** prepares Handle records from pending events.

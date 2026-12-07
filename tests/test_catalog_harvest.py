@@ -51,7 +51,9 @@ def patch_message(operations, *, project="CMIP6", version=1):
     }
 
 
-@pytest.mark.parametrize("project", ["cmip6", "cmip6plus", "cmip7", "cordex-cmip6"])
+@pytest.mark.parametrize(
+    "project", ["cmip6", "cmip6plus", "cmip7", "cordex-cmip6", "obs4mips"]
+)
 def test_real_publications_are_cached_without_handle_validation(
     tmp_path, publication_sample, project
 ):

@@ -10,7 +10,7 @@
 
 [consumer]
 # Same projects and shared publication topic as the Ansible deployment.
-projects = ["cmip6", "cmip6plus", "cmip7", "cordex-cmip6"]
+projects = ["cmip6", "cmip6plus", "cmip7", "cordex-cmip6", "obs4mips"]
 topic = "ESGF-PUBLICATIONS"
 
 [catalog]
@@ -108,6 +108,10 @@ max_parts = 0
 # Set true in custom.toml for affected projects to correct publisher dataset PIDs
 # generated from dataset_id instead of versioned instance_id. Defaults to false.
 force_dataset_pid = false
+
+[plugins.obs4mips]
+priority = 100
+max_parts = 0
 
 # Manual testing (publish writes to the configured Handle server):
 # piddi harvest

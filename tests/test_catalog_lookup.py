@@ -12,7 +12,9 @@ from piddiplatsch.lookup.api import get_lookup
 from piddiplatsch.lookup.catalog import CatalogLookup
 
 
-@pytest.mark.parametrize("project", ["cmip6", "cmip6plus", "cmip7", "cordex-cmip6"])
+@pytest.mark.parametrize(
+    "project", ["cmip6", "cmip6plus", "cmip7", "cordex-cmip6", "obs4mips"]
+)
 def test_default_lookup_uses_index_and_project_collection(
     tmp_path, publication_sample, monkeypatch, project
 ):

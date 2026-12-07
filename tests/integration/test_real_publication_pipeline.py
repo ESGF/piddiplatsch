@@ -12,6 +12,7 @@ from piddiplatsch.jsonl_stream import iter_jsonl_records
 pytestmark = pytest.mark.integration
 
 EXPECTED_RELATIONSHIPS = {
+    "f87191cf-d94b-3215-bc65-8be80b6190d4": "497e0f48-28da-11e6-97d9-001e4f3b2061",
     "c8a64f32-53f9-393b-9fe3-0331dcb7759c": ("1b37978f-caf6-4e4a-9893-3266a93077a2"),
     "1f062cde-b12d-335d-a30b-988188098842": ("7c4a583c-0bfe-4517-98fa-325084b02684"),
     "b3eaa573-aee5-3f33-b36f-8970df2eba9a": ("415fb9b8-f11a-47ae-ab62-a5c5e17c77bf"),
@@ -37,8 +38,8 @@ def test_real_publications_route_and_write_valid_handle_jsonl(
 
     result = process_messages(messages, projects="all", publish=False)
 
-    assert result.total == 4
-    assert result.succeeded == 4
+    assert result.total == 5
+    assert result.succeeded == 5
     assert result.failed == 0
     assert result.filtered == 0
 
@@ -48,10 +49,11 @@ def test_real_publications_route_and_write_valid_handle_jsonl(
         "cmip6plus",
         "cmip7",
         "cordex-cmip6",
+        "obs4mips",
     }
     located_records = list(iter_jsonl_records(output_files))
     records = [record for _, _, record in located_records]
-    assert len(records) == 8
+    assert len(records) == 10
     for path, _, record in located_records:
         assert record["project"] == path.parent.parent.name
 

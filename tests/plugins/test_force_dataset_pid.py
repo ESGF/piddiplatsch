@@ -13,6 +13,7 @@ from piddiplatsch.plugins.cmip6.record import CMIP6DatasetRecord
 from piddiplatsch.plugins.cmip6plus.record import CMIP6PlusDatasetRecord
 from piddiplatsch.plugins.cmip7.record import CMIP7DatasetRecord
 from piddiplatsch.plugins.cordex_cmip6.record import CordexCMIP6DatasetRecord
+from piddiplatsch.plugins.obs4mips.record import Obs4MIPsDatasetRecord
 from piddiplatsch.utils.models import asset_pid, item_pid
 
 pytestmark = pytest.mark.plugin
@@ -22,6 +23,7 @@ RECORDS = [
     CMIP6PlusDatasetRecord,
     CMIP7DatasetRecord,
     CordexCMIP6DatasetRecord,
+    Obs4MIPsDatasetRecord,
 ]
 ITEM_ID = "CMIP6.CMIP.MOHC.UKESM1-0-LL.historical.r1i1p1f2.Amon.tas.gn.v20190406"
 FILE_PID = "7c4a583c-0bfe-4517-98fa-325084b02684"
