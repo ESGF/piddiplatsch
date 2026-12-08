@@ -113,6 +113,38 @@ Harvest runs continuously; the sync timer schedules mapping and publication.
 The sync service is normally inactive between runs.
 Start and restart also trigger sync, which can publish Handles.
 
+## Repair catalog indexes
+
+Use `repair` after a plugin's dataset/version indexing rules change, including
+upgrading obs4MIPs from the catalog-only placeholder. It works for any registered
+project and derives the index from retained STAC item IDs using that plugin's
+current rules.
+
+```console
+piddi admin repair --project obs4mips
+```
+
+The preview reports catalog items checked and indexes needing repair. To apply,
+stop processing from the installation directory:
+
+```console
+cd /opt/piddiplatsch
+make stop
+piddi admin repair --project obs4mips --apply
+make start
+```
+
+Only the selected project's catalog index metadata changes. STAC items, event
+snapshots, work states, Kafka checkpoints, summaries, prepared/published output,
+and publication acknowledgements remain intact. The repair scans that project's
+catalog, writes only changed rows, and commits atomically. Invalid items abort
+the operation without partial index changes. Repeating it is safe.
+
+`reset` requeues retained work and archives its output so it can be mapped again.
+It does not repair catalog indexes. If both are needed, repair first, then reset
+while services remain stopped. For obs4MIPs events already pending, repair is
+enough; normal sync maps them after restart. Starting services can publish Handles.
+
 ## Switch CMIP7 to the production PID service
 
 With complete CMIP7 work history retained, run as root (default paths):

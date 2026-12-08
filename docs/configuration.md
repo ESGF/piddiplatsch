@@ -46,8 +46,10 @@ Configure overrides under `[plugins.obs4mips]`; its STAC collection defaults to
 `obs4MIPs`. Mapping and sync include it in `"all"`.
 
 Catalogs created by the earlier catalog-only obs4MIPs placeholder used opaque
-item IDs and version zero. Those existing indexes must be rebuilt from original
-events before using obs4MIPs version history; see [Restore from backups](recovery.md#restore-from-backups).
+item IDs and version zero. Repair those derived indexes before using obs4MIPs
+version history with `piddi admin repair --project obs4mips` (preview), then
+`--apply` after stopping harvest and sync. No event replay is needed; see
+[Repair catalog indexes](admin.md#repair-catalog-indexes).
 
 `consumer.projects` selects mapping and sync projects; `"all"` selects all plugins with PID mapping.
 Harvest stores every registered project it encounters. Unknown projects stop

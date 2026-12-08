@@ -4,6 +4,7 @@ import json
 import sqlite3
 import zlib
 from contextlib import contextmanager
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -210,6 +211,66 @@ class SQLiteCatalog(BaseCatalog):
             (self.project, collection_id, item_id),
         ).fetchone()
         return _decode(row[0]) if row else None
+
+    def repair_indexes(self, indexer, *, apply=False):
+        """Recompute derived metadata without changing STAC or event history.
+
+        Apply inside a catalog transaction; preview on a read-only snapshot.
+        Stream in primary-key order so large projects need no in-memory plan.
+        """
+        if apply and self._active_transaction is None:
+            raise CatalogError("Index repair requires an active catalog transaction")
+        counts = dict(items=0, changed=0)
+        cursor = self._execute(
+            "SELECT collection_id,item_id,dataset_id,version_number,stac_blob "
+            "FROM catalog_items WHERE project=? ORDER BY collection_id,item_id",
+            (self.project,),
+        )
+        try:
+            for collection, item_id, old_dataset, old_version, blob in cursor:
+                try:
+                    entry = _decode(blob)
+                    if entry.collection_id != collection or entry.item_id != item_id:
+                        raise ValueError(
+                            "Stored snapshot identity differs from catalog key"
+                        )
+                    dataset_id, version = indexer(item_id)
+                    repaired = replace(
+                        entry, dataset_id=dataset_id, version_number=version
+                    )
+                    if version > 2**63 - 1:
+                        raise ValueError("Version number exceeds SQLite integer range")
+                    counts["items"] += 1
+                    if (
+                        old_dataset,
+                        old_version,
+                        entry.dataset_id,
+                        entry.version_number,
+                    ) == (dataset_id, version, dataset_id, version):
+                        continue
+                    counts["changed"] += 1
+                    if apply:
+                        self._execute(
+                            "UPDATE catalog_items SET dataset_id=?,version_number=?,stac_blob=? "
+                            "WHERE project=? AND collection_id=? AND item_id=?",
+                            (
+                                dataset_id,
+                                version,
+                                _encode(repaired),
+                                self.project,
+                                collection,
+                                item_id,
+                            ),
+                        )
+                except (CatalogError, ValueError, TypeError, OverflowError) as exc:
+                    if self._active_transaction is not None:
+                        self._active_transaction._failed = True
+                    raise CatalogError(
+                        f"Cannot repair catalog item {item_id!r}: {exc}"
+                    ) from exc
+        finally:
+            cursor.close()
+        return counts
 
     def find_previous_version(self, collection_id, dataset_id, version_number):
         row = self._execute(

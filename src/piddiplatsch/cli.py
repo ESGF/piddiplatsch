@@ -194,6 +194,24 @@ def reset(project: str, apply: bool, from_date: datetime | None) -> None:
     commands.ResetCommand(project=project, apply=apply, from_date=from_date).execute()
 
 
+@admin.command("repair")
+@click.option(
+    "--project", required=True, help="Project whose catalog indexes should be repaired."
+)
+@click.option(
+    "--apply",
+    is_flag=True,
+    help="Repair derived catalog indexes; default is a preview.",
+)
+def repair(project: str, apply: bool) -> None:
+    """Recompute catalog indexes using the project's current plugin rules.
+
+    Stop harvest and sync before --apply. Preserves STAC items, retained work,
+    Kafka checkpoints and publication state. Does not publish or requeue work.
+    """
+    commands.RepairCommand(project=project, apply=apply).execute()
+
+
 @admin.command("clean")
 @click.option(
     "--apply",
