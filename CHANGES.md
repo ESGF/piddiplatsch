@@ -4,10 +4,13 @@
 
 ### Added
 
+- `piddi admin repair --project NAME` previews or atomically repairs catalog
+  dataset/version indexes using current plugin rules; `--apply` preserves
+  retained work, Kafka checkpoints and publication history without event replay.
 - Full `obs4mips` plugin maps dataset and file Handles using source PID fields,
   indexes dataset versions, and participates in mapping and sync with `all`.
-  Catalogs harvested with the earlier placeholder need their version indexes
-  rebuilt before obs4MIPs version history is used.
+  Catalogs harvested with the earlier placeholder can repair their version
+  indexes with `piddi admin repair --project obs4mips --apply`.
 - Opt-in, named PATCH compatibility rules for all harvest projects and dump
   replay, starting with `missing_asset_alternate`, with warnings and per-rule
   repair counts in `piddi top`.
