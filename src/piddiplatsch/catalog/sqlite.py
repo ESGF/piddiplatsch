@@ -6,6 +6,7 @@ import zlib
 from contextlib import contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from functools import cached_property
 from pathlib import Path
 
 from piddiplatsch.catalog.base import BaseCatalog, BaseCatalogTransaction
@@ -253,6 +254,34 @@ class SQLiteCatalog(BaseCatalog):
             (self.project, collection_id, item_id),
         ).fetchone()
         return _decode(row[0]) if row else None
+
+    @cached_property
+    def _has_citations(self):
+        # Older read-only snapshots remain usable before a cache upgrade.
+        return (
+            self._execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='citations'"
+            ).fetchone()
+            is not None
+        )
+
+    def find_citation(self, citation_dataset_id):
+        self._require_connection()
+        if not self._has_citations:
+            return None
+        row = self._execute(
+            # Use the ID primary key to narrow candidates, then require the exact
+            # version suffix. LIKE would interpret '_' and '%' inside IDs.
+            "SELECT doi_url FROM citations WHERE id>=? AND id<? "
+            "AND id=? || '_v' || version AND doi_url<>'' "
+            "ORDER BY version DESC,id DESC LIMIT 1",
+            (
+                citation_dataset_id + "_v",
+                citation_dataset_id + "_w",
+                citation_dataset_id,
+            ),
+        ).fetchone()
+        return row[0] if row else None
 
     def repair_indexes(self, indexer, *, apply=False):
         """Recompute derived metadata without changing STAC or event history.
@@ -761,6 +790,10 @@ class SQLiteCatalogTransaction(BaseCatalogTransaction):
     def get_item(self, *args):
         self._require_active()
         return self._catalog.get_item(*args)
+
+    def find_citation(self, *args, **kwargs):
+        self._require_active()
+        return self._catalog.find_citation(*args, **kwargs)
 
     def find_previous_version(self, *args):
         self._require_active()

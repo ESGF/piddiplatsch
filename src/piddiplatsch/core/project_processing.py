@@ -12,6 +12,7 @@ from piddiplatsch.core.processing import BaseProcessor
 from piddiplatsch.core.project_records import ProjectDatasetRecord, ProjectFileRecord
 from piddiplatsch.core.registry import get_plugin
 from piddiplatsch.lookup.catalog import CatalogLookup
+from piddiplatsch.lookup.citations import CitationLookup
 from piddiplatsch.result import ProcessingResult
 
 
@@ -47,6 +48,11 @@ class StacProjectProcessor(BaseProcessor):
         self.catalog_reader = catalog_reader
         self.version_history = version_history
         self.require_all_assets = require_all_assets
+        self.citation_lookup = (
+            CitationLookup(self.plugin_name, catalog_reader)
+            if catalog_reader is not None
+            else None
+        )
         self.version_lookup = (
             CatalogLookup(self.plugin_name, reader=catalog_reader)
             if catalog_reader is not None
@@ -125,6 +131,11 @@ class StacProjectProcessor(BaseProcessor):
             additional_attributes={
                 "publication_time": metadata.get("time"),
                 "previous_version": previous_version,
+                "doi": (
+                    self.citation_lookup.find_doi(item.get("id"))
+                    if self.citation_lookup is not None
+                    else None
+                ),
             },
             handle_profile=self.handle_profile,
         )

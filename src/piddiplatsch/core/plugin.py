@@ -32,6 +32,7 @@ class PluginSpec:
     description: str | None = None
     catalog_index: Callable[[str], tuple[str, int]] = dataset_version_index
     mapping_enabled: bool = True
+    citation_dataset_id: Callable[[str], str | None] | None = None
 
     def __post_init__(self) -> None:
         name = normalize_project_id(self.name)

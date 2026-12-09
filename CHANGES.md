@@ -4,6 +4,9 @@
 
 ### Added
 
+- Dataset mapping looks up DOI citations in the local catalog snapshot and adds
+  `DOI` when a matching experiment citation is cached. It selects the highest
+  citation version without network access; file and alias Handles are unchanged.
 - `piddi citations update` atomically upserts all projects' DOI-bearing CEDA
   citations into `piddi.db`, tracks changes and missing records, and retains the
   cache on failures. The daily maintenance service refreshes the cache after

@@ -125,6 +125,29 @@ the previous cache intact and return a nonzero exit status. Overlapping refreshe
 are rejected. This command only updates the cache; it does not remap catalog items
 or publish Handles. Mapping continues to work offline.
 
+During `map` and the mapping phase of `sync`, dataset Handles receive a `DOI`
+URL when the local cache contains a matching citation. Each project plugin
+converts the item ID to an experiment-level citation dataset ID. The shared
+lookup matches cached IDs of the form `<citation_dataset_id>_v<version>` and
+selects the highest numeric citation version. The optional conversion hook is
+named `citation_dataset_id` on the plugin specification.
+CMIP7 IDs with the `MIP-DRS7` prefix are supported. For CORDEX, source means the
+regional model, rather than the driving model. The same citation covers members,
+variables, grids, and dataset publication versions. CMIP6 IDs use the same
+matching rules if CMIP6 citations are present in the cache. Unsupported projects
+and absent citations omit `DOI`.
+
+Citation lookup uses the same database snapshot as mapping, including when
+`map --catalog-dir` selects another directory. Empty caches and older databases
+without the citation table require no network fallback. Retained citations marked
+as missing remain usable until reviewed. Database read errors stop mapping through
+the normal error path. `citations.enabled` controls refreshes only; existing
+cached citations remain available to mapping when refreshes are disabled.
+
+Only dataset Handles receive `DOI`; file and alias Handles are unchanged.
+Prepared batches keep the DOI resolved during mapping, even if the cache changes
+before publication. Existing published Handles are not automatically remapped.
+
 ## Scheduled batches
 
 ```toml
