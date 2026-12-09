@@ -59,6 +59,14 @@ class BaseCatalogReader(ABC):
     def get_checkpoint(self, topic: str, partition: int) -> KafkaCheckpoint | None:
         """Read the shared next offset for a source topic/partition."""
 
+    def find_citation(self, citation_dataset_id: str) -> str | None:
+        """Read the highest cached citation version's DOI for an unversioned ID.
+
+        Readers without a citation cache return None. Storage failures must
+        raise CatalogError rather than appear to be a missing citation.
+        """
+        return None
+
 
 class BaseCatalogTransaction(BaseCatalogReader):
     """Writes within a catalog-managed transaction, with read-your-writes.

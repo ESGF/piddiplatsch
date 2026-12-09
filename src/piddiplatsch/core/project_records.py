@@ -266,6 +266,7 @@ class ProjectDatasetRecord(BaseProjectRecord):
             URL=self.url,
             DATASET_ID=self.dataset_id,
             DATASET_VERSION=self.dataset_version,
+            DOI=self.additional_attributes.get("doi"),
             PREVIOUS_VERSION=self.previous_version,
             HAS_PARTS=self.has_parts,
             IS_PART_OF=self.is_part_of,

@@ -120,6 +120,10 @@ Plugins share mapping code and Handle models. Keep project-specific code small.
 2. Reuse `DatasetHandleModel`, `FileHandleModel`, `ProjectDatasetRecord`,
    `ProjectFileRecord`, and `StacProjectProcessor`.
 3. Declare a plugin specification and register it in the static registry.
+   For citation lookup, provide an optional `citation_dataset_id(item_id)` callable
+   on the specification. It returns the citation service ID without its `_vN`
+   suffix, or `None` when no conversion is supported. Keep project ID rules in
+   the plugin; the shared lookup selects the highest cached citation version.
 4. Add `[plugins.<name>]` settings where needed.
 5. Add a fixture based on a real publication, plus plugin and integration tests.
 
