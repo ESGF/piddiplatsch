@@ -95,6 +95,7 @@ class TopCommand(Command):
         """Keep the daily operator view to one table and actionable status lines."""
         active = _active_runs(status)
         lines = [_totals_line(status)]
+        lines.append(_citations_line(status.get("citations")))
         lines.append(
             Text(
                 f"Batch: {config.get('batch', 'trigger_items', 100):,} events / "
@@ -313,6 +314,19 @@ class TopCommand(Command):
             *_processing_rate_lines(status.get("processing_rates", {})),
             *alerts,
         )
+
+
+def _citations_line(citations) -> Text:
+    if citations is None:
+        return Text("Citations: sampling…", style="dim")
+    if not citations.get("available"):
+        return Text("Citations: unavailable", style="dim")
+    return Text(
+        f"Citations: {_count(citations['cached_records'])} cached DOI records · "
+        f"{_count(citations['matched_datasets'])} matched datasets · "
+        f"{_count(citations['pending_datasets'])} awaiting update · "
+        f"{_count(citations['up_to_date_datasets'])} up to date"
+    )
 
 
 def _patch_repair_alerts(name: str, runs: list[dict]) -> list[Text]:

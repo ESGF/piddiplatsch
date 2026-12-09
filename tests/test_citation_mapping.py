@@ -111,7 +111,7 @@ def lookup(reader, project="cmip7"):
 @pytest.mark.parametrize("project", KEYS)
 @pytest.mark.parametrize("history", [False, True])
 def test_catalog_mapping_writes_dataset_doi_to_exports_and_outbox(
-    tmp_path, publication_sample, project, history
+    tmp_path, publication_sample, caplog, project, history
 ):
     output = tmp_path / "output"
     directory = tmp_path / "selected-catalog"
@@ -131,10 +131,16 @@ def test_catalog_mapping_writes_dataset_doi_to_exports_and_outbox(
         harvester.process_with_source("event", message, KafkaSource("topic", 0, 0))
     seed(directory / "piddi.db", project)
     seed(directory / "piddi.db", project, version=2, doi=NEW_DOI)
-    result = map_catalog(
-        directory=directory, projects=[project], version_history=history
-    )
+    with caplog.at_level("INFO", logger="piddiplatsch.core.processing"):
+        result = map_catalog(
+            directory=directory, projects=[project], version_history=history
+        )
     assert result.succeeded == result.total == 1
+    mapped_logs = [entry for entry in caplog.records if "Mapped DOI" in entry.message]
+    assert len(mapped_logs) == 1
+    assert mapped_logs[0].levelname == "INFO"
+    assert NEW_DOI in mapped_logs[0].message
+    assert message["data"]["payload"]["item"]["id"] in mapped_logs[0].message
     path = next((output / "batches" / project / "ready").glob("*/handles.jsonl"))
     records = [json.loads(line) for line in path.read_text().splitlines()]
     assert records[0]["data"]["DOI"] == NEW_DOI
@@ -168,14 +174,16 @@ def test_catalog_mapping_writes_dataset_doi_to_exports_and_outbox(
 
 @pytest.mark.parametrize("project", [*KEYS, "obs4mips"])
 def test_missing_citation_omits_doi_without_stopping_mapping(
-    tmp_path, publication_sample, project
+    tmp_path, publication_sample, caplog, project
 ):
     config._set("consumer", "output_dir", str(tmp_path))
     with closing(CatalogHarvester(tmp_path)) as harvester:
         harvester.process_with_source(
             "event", publication_sample(project), KafkaSource("topic", 0, 0)
         )
-    assert map_catalog(directory=tmp_path, projects=[project]).succeeded == 1
+    with caplog.at_level("INFO", logger="piddiplatsch.core.processing"):
+        assert map_catalog(directory=tmp_path, projects=[project]).succeeded == 1
+    assert not any("Mapped DOI" in message for message in caplog.messages)
     path = next((tmp_path / "batches" / project / "ready").glob("*/handles.jsonl"))
     assert all(
         "DOI" not in json.loads(line)["data"] for line in path.read_text().splitlines()
@@ -357,6 +365,19 @@ def test_storage_errors_are_not_silently_treated_as_missing_citations(
     )
     with pytest.raises(BatchError, match="citation read failed"):
         map_catalog(directory=tmp_path, projects=["cmip7"])
+
+
+def test_failed_mapping_does_not_log_a_mapped_doi(tmp_path, publication_sample, caplog):
+    config._set("consumer", "output_dir", str(tmp_path))
+    message = publication_sample("cmip7")
+    for asset in message["data"]["payload"]["item"]["assets"].values():
+        asset["file:checksum"] = "invalid-checksum"
+    with closing(CatalogHarvester(tmp_path)) as harvester:
+        harvester.process_with_source("event", message, KafkaSource("topic", 0, 0))
+    seed(tmp_path / "piddi.db")
+    with caplog.at_level("INFO", logger="piddiplatsch.core.processing"):
+        assert map_catalog(directory=tmp_path, projects=["cmip7"]).failed == 1
+    assert not any("Mapped DOI" in message for message in caplog.messages)
 
 
 @pytest.mark.parametrize(

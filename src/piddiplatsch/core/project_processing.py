@@ -150,6 +150,13 @@ class StacProjectProcessor(BaseProcessor):
         result.num_alias_handles = int(
             not dataset_only and record.alias_record is not None
         )
+        if result.citation_doi is not None:
+            self.logger.info(
+                "[map] Mapped DOI | project=%s | dataset_id=%s | doi=%s",
+                self.plugin_name,
+                record.item_id,
+                result.citation_doi,
+            )
         return result
 
     def _add_records_from_item(
