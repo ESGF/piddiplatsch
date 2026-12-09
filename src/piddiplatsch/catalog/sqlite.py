@@ -11,6 +11,7 @@ from pathlib import Path
 
 from piddiplatsch.catalog.base import BaseCatalog, BaseCatalogTransaction
 from piddiplatsch.catalog.models import (
+    CITATION_TOPIC,
     CatalogEntry,
     KafkaCheckpoint,
     PendingWork,
@@ -18,7 +19,7 @@ from piddiplatsch.catalog.models import (
 )
 from piddiplatsch.exceptions import CatalogError
 
-_SCHEMA_VERSION = 7
+_SCHEMA_VERSION = 8
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS catalog_items (
     project TEXT NOT NULL, collection_id TEXT NOT NULL, item_id TEXT NOT NULL,
@@ -84,6 +85,13 @@ CREATE TABLE IF NOT EXISTS citation_refreshes (
     doi_records INTEGER NOT NULL, added INTEGER NOT NULL, updated INTEGER NOT NULL,
     unchanged INTEGER NOT NULL, missing INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS citation_work (
+    project TEXT NOT NULL, collection_id TEXT NOT NULL, item_id TEXT NOT NULL,
+    doi_url TEXT NOT NULL, applied_doi TEXT, work_id INTEGER,
+    PRIMARY KEY(project,collection_id,item_id)
+);
+CREATE INDEX IF NOT EXISTS citation_work_pending ON citation_work(project,collection_id,item_id)
+    WHERE work_id IS NULL AND applied_doi IS NOT doi_url;
 """
 
 
@@ -146,6 +154,7 @@ class SQLiteCatalog(BaseCatalog):
                     4,
                     5,
                     6,
+                    7,
                     _SCHEMA_VERSION,
                 ):
                     raise CatalogError(
@@ -177,7 +186,7 @@ class SQLiteCatalog(BaseCatalog):
                         "Legacy database detected; start with a fresh piddi.db"
                     )
                 version = self._execute("PRAGMA user_version").fetchone()[0]
-                if version not in (0, 4, 5, 6, _SCHEMA_VERSION):
+                if version not in (0, 4, 5, 6, 7, _SCHEMA_VERSION):
                     raise CatalogError("Unsupported database schema")
                 self._execute("PRAGMA journal_mode=WAL")
                 self._execute("PRAGMA synchronous=FULL")
@@ -494,12 +503,52 @@ class SQLiteCatalog(BaseCatalog):
 
     def get_work(self, identity):
         row = self._execute(
-            "SELECT stac_blob,event_type FROM work_items WHERE project=? AND id=?",
+            "SELECT stac_blob,event_type,topic FROM work_items WHERE project=? AND id=?",
             (self.project, identity),
         ).fetchone()
         if row is None:
             raise CatalogError(f"Work entry {identity} is missing")
-        return WorkItem(_decode(row[0]), identity, row[1])
+        return WorkItem(
+            _decode(row[0]),
+            identity,
+            "citation" if row[2] == CITATION_TOPIC else row[1],
+        )
+
+    def prepare_citation_work(self, limit):
+        """Append fresh dataset-only snapshots after the project's normal work.
+
+        Harvest and this operation serialize through SQLite. Events harvested
+        afterwards get newer work IDs and cannot be overwritten by this snapshot.
+        """
+        with self.transaction():
+            if self._execute(
+                "SELECT 1 FROM work_items WHERE project=? AND state IN ('pending','mapped') LIMIT 1",
+                (self.project,),
+            ).fetchone():
+                return 0
+            requests = self._execute(
+                "SELECT q.collection_id,q.item_id,c.stac_blob FROM citation_work q INDEXED BY citation_work_pending "
+                "JOIN catalog_items c USING(project,collection_id,item_id) "
+                "WHERE q.project=? AND q.work_id IS NULL AND q.applied_doi IS NOT q.doi_url "
+                "ORDER BY q.collection_id,q.item_id LIMIT ?",
+                (self.project, limit),
+            ).fetchall()
+            offset = self._execute(
+                "SELECT COALESCE(MAX(offset),-1)+1 FROM work_items WHERE topic=? AND partition=0",
+                (CITATION_TOPIC,),
+            ).fetchone()[0]
+            now = _now()
+            for position, (collection, item_id, blob) in enumerate(requests, offset):
+                cursor = self._execute(
+                    "INSERT INTO work_items(project,topic,partition,offset,stac_blob,event_type,created_at,updated_at) "
+                    "VALUES (?,?,0,?,?,'full',?,?)",
+                    (self.project, CITATION_TOPIC, position, blob, now, now),
+                )
+                self._execute(
+                    "UPDATE citation_work SET work_id=? WHERE project=? AND collection_id=? AND item_id=?",
+                    (cursor.lastrowid, self.project, collection, item_id),
+                )
+            return len(requests)
 
     def seal_batch(
         self, batch_id, outcomes, *, records=None, manifest=None, successes=None
@@ -514,7 +563,7 @@ class SQLiteCatalog(BaseCatalog):
             for outcome in outcomes:
                 identity, error = outcome["id"], outcome.get("error")
                 row = self._execute(
-                    "SELECT state,batch_id,event_type FROM work_items WHERE project=? AND id=?",
+                    "SELECT state,batch_id,event_type,topic FROM work_items WHERE project=? AND id=?",
                     (self.project, identity),
                 ).fetchone()
                 desired = "invalid" if error is not None else "mapped"
@@ -543,7 +592,7 @@ class SQLiteCatalog(BaseCatalog):
                 invalid += int(error is not None)
                 handles += prepared
                 aliases += alias_count
-                full += int(row[2] == "full")
+                full += int(row[2] == "full" and row[3] != CITATION_TOPIC)
                 patches += int(row[2] == "patch")
             if existing:
                 if records is not None:
@@ -693,6 +742,7 @@ class SQLiteCatalog(BaseCatalog):
             if saved is not None:
                 saved = dict(saved)
                 if error is None:
+                    self._record_citation_outcomes(saved)
                     saved.update(status="published", published_at=now)
                     saved.pop("publication_error", None)
                     self._execute(
@@ -708,6 +758,40 @@ class SQLiteCatalog(BaseCatalog):
                         zlib.compress(json.dumps(saved, allow_nan=False).encode()),
                         self.project,
                         batch_id,
+                    ),
+                )
+
+    def _record_citation_outcomes(self, manifest):
+        """Apply DOI markers only with the publication completion transaction."""
+        for outcome in manifest.get("outcomes", []):
+            citation = outcome.get("citation")
+            if outcome.get("error") is not None or not citation:
+                continue
+            collection, item_id, doi = (
+                citation["collection_id"],
+                citation["item_id"],
+                citation.get("doi_url"),
+            )
+            if doi is None:
+                self._execute(
+                    "UPDATE citation_work SET applied_doi=NULL,work_id=CASE WHEN work_id=? OR EXISTS "
+                    "(SELECT 1 FROM work_items w WHERE w.id=citation_work.work_id AND w.state='invalid') THEN NULL ELSE work_id END "
+                    "WHERE project=? AND collection_id=? AND item_id=?",
+                    (outcome["id"], self.project, collection, item_id),
+                )
+            else:
+                self._execute(
+                    "INSERT INTO citation_work(project,collection_id,item_id,doi_url,applied_doi) VALUES (?,?,?,?,?) "
+                    "ON CONFLICT(project,collection_id,item_id) DO UPDATE SET applied_doi=excluded.applied_doi,"
+                    "work_id=CASE WHEN work_id=? OR EXISTS "
+                    "(SELECT 1 FROM work_items w WHERE w.id=citation_work.work_id AND w.state='invalid') THEN NULL ELSE work_id END",
+                    (
+                        self.project,
+                        collection,
+                        item_id,
+                        doi,
+                        doi,
+                        outcome["id"],
                     ),
                 )
 
@@ -749,6 +833,7 @@ class SQLiteCatalog(BaseCatalog):
                     "Project-only harvest cleaning is unsafe with shared Kafka checkpoints; start with a fresh database"
                 )
             self._execute("DELETE FROM catalog_items WHERE project=?", (self.project,))
+            self._execute("DELETE FROM citation_work WHERE project=?", (self.project,))
             self._execute("DELETE FROM work_items WHERE project=?", (self.project,))
             self._execute("DELETE FROM kafka_checkpoints")
             self._execute("DELETE FROM handle_outbox WHERE project=?", (self.project,))

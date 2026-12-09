@@ -55,7 +55,8 @@ and the complete data directory, including `piddi.db`, any SQLite WAL files,
 your site's audit policy. The database contains queued payloads and publication
 progress; raw dumps alone do not preserve publication progress.
 
-Schema 4 databases upgrade automatically to schema 5. Preserve legacy ready
+Schema 4–7 databases upgrade automatically to schema 8, adding the citation
+refresh queue while preserving existing catalog and work data. Preserve legacy ready
 batches and their progress journals until imported. Older incompatible formats
 need a separate recovery plan. Do not run older code against an upgraded database.
 

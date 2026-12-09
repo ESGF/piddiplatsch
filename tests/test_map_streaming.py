@@ -172,6 +172,13 @@ def test_direct_feed_accepts_unsized_iterators(processor):
 
 
 def test_map_memory_does_not_scale_with_catalog_size(tmp_path, processor):
+    # Warm lazy imports and per-process caches before comparing allocations.
+    # Otherwise first-use overhead can inflate the small baseline and mask a
+    # batch-retention regression that fails later in a warmed CI process.
+    warmup = tmp_path / "warmup"
+    seed(warmup, count=1)
+    assert map_catalog(directory=warmup, projects=["cmip6"], limit=1).succeeded == 1
+
     def peak_for(count):
         directory = tmp_path / str(count)
         seed(directory, count=count, payload_size=8192)

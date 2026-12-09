@@ -32,3 +32,7 @@ class CitationsUpdateCommand(Command):
                 f"Citation cache updated: {counts['doi_records']} DOI record(s) from {counts['total_records']} citation(s); "
                 f"{counts['added']} new, {counts['updated']} changed, {counts['unchanged']} unchanged, {counts['missing']} missing (retained)."
             )
+            click.echo(
+                f"Catalog citation scan: {counts['scanned']} item(s), {counts['matched']} match(es), "
+                f"{counts['queued']} new refresh request(s). Sync maps and publishes queued dataset Handles."
+            )

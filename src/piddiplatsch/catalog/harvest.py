@@ -129,6 +129,7 @@ class CatalogHarvester:
                             "Pending clean must include every stored project because Kafka checkpoints are shared"
                         )
                     catalog._execute("DELETE FROM catalog_items")
+                    catalog._execute("DELETE FROM citation_work")
                     catalog._execute("DELETE FROM work_items")
                     catalog._execute("DELETE FROM kafka_checkpoints")
                     catalog._execute("DELETE FROM stats")

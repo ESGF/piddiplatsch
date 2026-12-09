@@ -34,7 +34,7 @@ def database_health(connection, project=None, *, fast=False):
                 "SELECT (SELECT COUNT(*) FROM catalog_items WHERE project=?), "
                 "(SELECT COUNT(*) FROM work_items WHERE project=? AND state='pending'), "
                 "(SELECT COUNT(*) FROM work_items WHERE project=? AND state='invalid'), "
-                "(SELECT COUNT(*) FROM work_items WHERE project=? AND state='pending' AND event_type='full'), "
+                "(SELECT COUNT(*) FROM work_items WHERE project=? AND state='pending' AND event_type='full' AND topic<>'piddi:citations'), "
                 "(SELECT COUNT(*) FROM work_items WHERE project=? AND state='pending' AND event_type='patch')",
                 (name, name, name, name, name),
             ).fetchone()

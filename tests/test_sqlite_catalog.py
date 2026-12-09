@@ -460,6 +460,7 @@ def test_fresh_database_has_transactional_outbox_tables(catalog):
         "handle_outbox",
         "citations",
         "citation_refreshes",
+        "citation_work",
     }
 
 

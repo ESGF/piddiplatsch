@@ -76,7 +76,15 @@ def test_refresh_caches_all_projects_and_only_doi_bearing_records(service):
     original = deepcopy(response.json.return_value)
     counts = update_citations()
     assert counts == dict(
-        total_records=5, doi_records=3, added=3, updated=0, unchanged=0, missing=0
+        total_records=5,
+        doi_records=3,
+        added=3,
+        updated=0,
+        unchanged=0,
+        missing=0,
+        scanned=0,
+        matched=0,
+        queued=0,
     )
     cached = rows(path)
     assert {row["project_id"] for row in cached} == {
@@ -234,7 +242,7 @@ def test_upgrade_preserves_catalog_and_existing_connections(service, version):
         assert catalog.get_item("CMIP7", entry.item_id) == entry
         assert catalog.get_checkpoint("publications", 0) == checkpoint
     with closing(sqlite3.connect(path)) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 7
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 8
 
 
 def test_concurrent_refresh_is_rejected_before_fetch(service):
