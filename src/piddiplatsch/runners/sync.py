@@ -159,19 +159,21 @@ class _BatchMapper:
                 or result.filtered_reason
                 or "Mapping did not produce a successful result",
             )
-        self.manifest["outcomes"].append(
-            {
-                "id": self.manifest["last_work_id"],
-                "error": None,
-                "handle_count": result.num_handles,
-                "alias_count": result.num_alias_handles,
-                "citation": {
-                    "collection_id": value["data"]["payload"]["collection_id"],
-                    "item_id": value["data"]["payload"]["item"]["id"],
-                    "doi_url": result.citation_doi,
-                },
+        outcome = {
+            "id": self.manifest["last_work_id"],
+            "error": None,
+            "handle_count": result.num_handles,
+            "alias_count": result.num_alias_handles,
+        }
+        # Only published DOIs need an applied marker. Retaining identities for
+        # uncited items bloats every in-memory and serialized batch manifest.
+        if result.citation_doi is not None:
+            outcome["citation"] = {
+                "collection_id": value["data"]["payload"]["collection_id"],
+                "item_id": value["data"]["payload"]["item"]["id"],
+                "doi_url": result.citation_doi,
             }
-        )
+        self.manifest["outcomes"].append(outcome)
         self.manifest["succeeded_count"] += 1
         result.event_type = self.manifest["last_event_type"]
         return result
