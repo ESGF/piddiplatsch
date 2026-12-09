@@ -14,6 +14,7 @@ _EXPORTS = {  # noqa: RUF067 - lazy public re-exports avoid loading network clie
     "HarvestCommand": "harvest",
     "MapCommand": "map",
     "MaintainCommand": "maintain",
+    "CitationsUpdateCommand": "citations",
     "PublishCommand": "publish",
     "ResetCommand": "reset",
     "RepairCommand": "repair",

@@ -257,6 +257,22 @@ class BatchConfig(BaseModel):
     retention_days: int = Field(default=0, ge=0, strict=True)
 
 
+class CitationsConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    enabled: bool = Field(default=True, strict=True)
+    url: str = "https://cmip7-citations.ceda.ac.uk/api/citations/"
+    timeout: float = Field(default=30, gt=0)
+
+    @field_validator("url")
+    @classmethod
+    def _check_url(cls, value):
+        parsed = urlsplit(value)
+        if parsed.scheme not in ("http", "https") or not parsed.hostname:
+            raise ValueError("Citation URL must be an HTTP(S) URL")
+        return value
+
+
 class MaintenanceConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -331,6 +347,7 @@ class AppConfig(BaseModel):
     catalog: CatalogConfig | None = None
     batch: BatchConfig | None = None
     maintenance: MaintenanceConfig | None = None
+    citations: CitationsConfig | None = None
     disk: DiskConfig | None = None
     schema_config: SchemaConfig | None = Field(None, alias="schema")
     logging_config: LoggingConfig | None = Field(None, alias="logging")

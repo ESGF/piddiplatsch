@@ -612,6 +612,17 @@ def maintain(dry_run: bool, deduplicate_dumps: bool | None):
     ).execute()
 
 
+@cli.group("citations")
+def citations() -> None:
+    """Maintain the local DOI citation cache."""
+
+
+@citations.command("update")
+def citations_update() -> None:
+    """Fetch all projects' DOI citations and atomically update piddi.db."""
+    commands.CitationsUpdateCommand().execute()
+
+
 # command config
 
 

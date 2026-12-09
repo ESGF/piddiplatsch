@@ -218,7 +218,7 @@ def test_rebuild_archives_and_clears_finished_outbox_without_dropping_tables(
         assert rows(database, table) == []
     assert read_status(database)["handle_totals"] == totals
     with closing(sqlite3.connect(database)) as connection, connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 5
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 7
     # The schema remains immediately usable; no Handle work is requeued.
     publisher = MagicMock()
     worker = SyncWorker(projects=("cmip6", "cmip7"), publisher=publisher)

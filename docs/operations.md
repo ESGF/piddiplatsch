@@ -5,6 +5,17 @@ For routine checks, use [Admin](admin.md).
 
 ## Manual processing
 
+Refresh the local DOI citation cache independently of harvest and publication:
+
+```bash
+piddi citations update
+```
+
+The daily maintenance service also runs this command after storage maintenance.
+It fetches every project's DOI-bearing citations and prints change counts.
+Missing records are retained and flagged; failed refreshes preserve the cache.
+See [Citation cache configuration](configuration.md#citation-cache).
+
 Run from the same working directory with the same configuration for every step:
 
 ```bash

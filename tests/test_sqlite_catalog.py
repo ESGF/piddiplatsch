@@ -458,6 +458,8 @@ def test_fresh_database_has_transactional_outbox_tables(catalog):
         "stats",
         "outbox_batches",
         "handle_outbox",
+        "citations",
+        "citation_refreshes",
     }
 
 
