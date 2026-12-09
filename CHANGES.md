@@ -4,6 +4,10 @@
 
 ### Added
 
+- Citation cache updates scan catalog IDs using project plugins and queue
+  matching dataset-only DOI refreshes for normal sync. Requests are deduplicated,
+  published DOIs are tracked transactionally, and failed publication resumes
+  through the existing ordered outbox without replaying harvested events.
 - Dataset mapping looks up DOI citations in the local catalog snapshot and adds
   `DOI` when a matching experiment citation is cached. It selects the highest
   citation version without network access; file and alias Handles are unchanged.

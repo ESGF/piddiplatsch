@@ -249,6 +249,7 @@ def rebuild_work(settings, *, vacuum=False):
                     5,
                     6,
                     7,
+                    8,
                 ):
                     raise ValueError("Unsupported piddi database schema")
                 _require_completed_work(connection)

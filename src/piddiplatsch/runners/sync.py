@@ -165,6 +165,11 @@ class _BatchMapper:
                 "error": None,
                 "handle_count": result.num_handles,
                 "alias_count": result.num_alias_handles,
+                "citation": {
+                    "collection_id": value["data"]["payload"]["collection_id"],
+                    "item_id": value["data"]["payload"]["item"]["id"],
+                    "doi_url": result.citation_doi,
+                },
             }
         )
         self.manifest["succeeded_count"] += 1
@@ -252,6 +257,7 @@ class SyncWorker:
         self.remaining = None
         self.offset = 0
         self.map_only = False
+        self.publish_only = False
         self.trigger_items = settings["trigger_items"]
         self.max_wait_seconds = settings["max_wait_seconds"]
         self.max_items = settings["max_items"]
@@ -408,6 +414,7 @@ class SyncWorker:
             return True
         if not get_catalog_path(project, directory=self.catalog_directory).is_file():
             return False
+        self._prepare_citations(project)
         with open_catalog(
             project, directory=self.catalog_directory, read_only=True
         ) as reader:
@@ -455,6 +462,11 @@ class SyncWorker:
         ).fetchone()
         if threshold_met:
             return True
+        if reader._execute(
+            "SELECT 1 FROM work_items WHERE project=? AND state='pending' AND id<=? AND topic='piddi:citations' LIMIT 1",
+            (project, frontier),
+        ).fetchone():
+            return True
         if force:
             return False
         oldest = reader._execute(
@@ -500,9 +512,22 @@ class SyncWorker:
                     f"Mapped batch output is missing: {project}/{batch_id}; restore it before continuing"
                 )
 
+    def _prepare_citations(self, project):
+        if (
+            self.publish_only
+            or self.from_date is not None
+            or self.to_date is not None
+            or self.remaining == 0
+        ):
+            return
+        with open_catalog(project, directory=self.catalog_directory) as catalog:
+            if catalog.prepare_citation_work(self.max_items):
+                self.horizons.pop(project, None)
+
     def _map_due(self, project, project_root, force):
         self._set_phase("preparing")
         check_disk_space(force=True)
+        self._prepare_citations(project)
         with open_catalog(
             project, directory=self.catalog_directory, read_only=True
         ) as reader:
@@ -671,7 +696,10 @@ class SyncWorker:
                 manifest["last_work_id"] = pending.id
                 manifest["last_event_type"] = pending.event_type
                 manifest["item_count"] += 1
-                yield _envelope(pending.entry)
+                key, envelope = _envelope(pending.entry)
+                if pending.event_type == "citation":
+                    envelope["metadata"]["citation_refresh"] = True
+                yield key, envelope
 
         started = perf_counter()
         try:

@@ -280,6 +280,7 @@ def test_fresh_database_contains_only_current_monitoring_tables(tmp_path):
         "outbox_batches",
         "citations",
         "citation_refreshes",
+        "citation_work",
     }
 
 

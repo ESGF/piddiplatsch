@@ -28,7 +28,7 @@ def clean_outbox(settings, *, vacuum=False):
             connection.execute("BEGIN IMMEDIATE")
             try:
                 version = connection.execute("PRAGMA user_version").fetchone()[0]
-                if version not in (4, 5, 6, 7):
+                if version not in (4, 5, 6, 7, 8):
                     raise ValueError("Unsupported piddi database schema")
                 counts = dict(outbox_batches=0, handle_outbox=0)
                 if version >= 5:

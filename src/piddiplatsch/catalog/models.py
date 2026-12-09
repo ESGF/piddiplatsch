@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Any
 
+CITATION_TOPIC = "piddi:citations"  # ':' cannot occur in a Kafka topic name.
+
 
 @dataclass(frozen=True)
 class CatalogEntry:

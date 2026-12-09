@@ -139,22 +139,30 @@ class StacProjectProcessor(BaseProcessor):
             },
             handle_profile=self.handle_profile,
         )
+        dataset_only = metadata.get("citation_refresh", False)
         record.validate()
+        result.citation_doi = record.model.DOI
+        if dataset_only and result.citation_doi is None:
+            raise ValueError(f"Citation refresh has no cached DOI for {item.get('id')}")
         result.num_handles, result.handle_processing_time = self._add_records_from_item(
-            record, item
+            record, item, dataset_only=dataset_only
         )
-        result.num_alias_handles = int(record.alias_record is not None)
+        result.num_alias_handles = int(
+            not dataset_only and record.alias_record is not None
+        )
         return result
 
     def _add_records_from_item(
-        self, record: ProjectDatasetRecord, item: dict[str, Any]
+        self, record: ProjectDatasetRecord, item: dict[str, Any], *, dataset_only=False
     ) -> tuple[int, float]:
         def add_records():
-            alias = record.alias_record
+            alias = None if dataset_only else record.alias_record
             if alias is not None:
                 alias.validate()
             self._safe_add_record(record)
             count = 1
+            if dataset_only:
+                return count
             if alias is not None:
                 self._safe_add_record(alias)
                 self.logger.debug(

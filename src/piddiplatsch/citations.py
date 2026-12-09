@@ -12,10 +12,12 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from piddiplatsch.catalog.api import get_catalog_directory
+from piddiplatsch.catalog.citation_refresh import scan_catalog_citations
 from piddiplatsch.catalog.ownership import ensure_no_work_rebuild
 from piddiplatsch.catalog.sqlite import SQLiteCatalog
 from piddiplatsch.config import config
 from piddiplatsch.config.schema import CitationsConfig
+from piddiplatsch.exceptions import CatalogError
 from piddiplatsch.helpers import utc_now
 from piddiplatsch.monitoring.disk import get_disk_guard
 
@@ -103,7 +105,8 @@ def update_citations() -> dict[str, int] | None:
     """Upsert every DOI-bearing citation, preserving missing and failed data.
 
     The process lock covers fetch as well as commit so an older concurrent
-    response cannot overwrite a newer refresh. No Handle work is enqueued here.
+    response cannot overwrite a newer refresh. A catalog scan then queues
+    matching datasets; the normal sync worker owns mapping and publication.
     """
     settings = CitationsConfig.model_validate(config.get("citations", {}) or {})
     if not settings.enabled:
@@ -192,4 +195,11 @@ def update_citations() -> dict[str, int] | None:
                 {**counts, "url": settings.url, "now": now},
             )
         LOGGER.info("Citation cache updated: %s", counts)
+        try:
+            counts.update(scan_catalog_citations(directory))
+        except (CatalogError, OSError, ValueError, RuntimeError) as exc:
+            raise CatalogError(
+                f"Citation cache committed, but catalog scan failed: {exc}. "
+                "Rerun citations update to resume reconciliation."
+            ) from exc
         return counts

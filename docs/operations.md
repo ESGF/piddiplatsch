@@ -14,6 +14,10 @@ piddi citations update
 The daily maintenance service also runs this command after storage maintenance.
 It fetches every project's DOI-bearing citations and prints change counts.
 Missing records are retained and flagged; failed refreshes preserve the cache.
+After a successful refresh it scans catalog IDs and prints match and queue counts.
+Matching dataset Handles needing a DOI update are queued for normal sync; this
+command does not publish. Sync finishes existing project work before processing
+dataset-only refreshes. Repeated scans skip already applied or queued DOIs.
 See [Citation cache configuration](configuration.md#citation-cache).
 
 Run from the same working directory with the same configuration for every step:

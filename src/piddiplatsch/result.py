@@ -30,6 +30,7 @@ class ProcessingResult:
 
     # Alias Handles are included in num_handles.
     num_alias_handles: int = 0
+    citation_doi: str | None = None
 
 
 @dataclass

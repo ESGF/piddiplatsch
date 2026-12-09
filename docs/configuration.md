@@ -122,8 +122,9 @@ Successful refresh counts and the source URL are recorded in `citation_refreshes
 The complete response is fetched and validated before writing. Cache changes and
 refresh history commit together; network, validation, or database failures leave
 the previous cache intact and return a nonzero exit status. Overlapping refreshes
-are rejected. This command only updates the cache; it does not remap catalog items
-or publish Handles. Mapping continues to work offline.
+are rejected. After committing the cache, this command scans catalog IDs and
+queues matching datasets for DOI refresh. It does not publish directly.
+Mapping continues to work offline.
 
 During `map` and the mapping phase of `sync`, dataset Handles receive a `DOI`
 URL when the local cache contains a matching citation. Each project plugin
@@ -146,7 +147,35 @@ cached citations remain available to mapping when refreshes are disabled.
 
 Only dataset Handles receive `DOI`; file and alias Handles are unchanged.
 Prepared batches keep the DOI resolved during mapping, even if the cache changes
-before publication. Existing published Handles are not automatically remapped.
+before publication.
+
+After every successful cache refresh, a single scan reads catalog IDs and applies
+the plugin conversion to match against the highest cached citation versions in
+memory. It does not decompress STAC payloads or add a citation column to the
+catalog. Progress logs report scan duration, scanned IDs, matches, and new refresh
+requests. All cached citations are considered on every scan, including unchanged
+ones, so the first run backfills existing datasets and interrupted scans can resume.
+
+The small `citation_work` table stores one desired/applied DOI per matching catalog
+item and an optional active work ID. Repeated scans do not duplicate requests.
+After a project's pending and mapped work has finished, sync queues fresh catalog
+snapshots in bounded batches. These map only the dataset Handle, preserving file
+and alias Handles, Kafka checkpoints, and previous publication history. The
+existing ordered outbox handles publication retries. A DOI is marked applied
+only when its batch completes publication; normal publications also satisfy
+matching requests. New source events retain their order after refresh snapshots.
+Refresh work does not count as additional Kafka full/patch events.
+
+The configured project selection, sync priorities, and enabled publication timer
+still control publication. The citation command never enables sync. Undated
+`map` can prepare refreshes without publishing; date-filtered mapping does not
+activate new refresh requests. Mapping failures remain in the usual failure
+reports; harvest corrected source metadata before retrying affected items.
+
+Cache and scan commits are separate: if a scan fails, the new cache and already
+queued requests are retained. The command reports this explicitly; rerun
+`piddi citations update` to complete reconciliation. `citations.enabled = false`
+skips both fetching and scanning, while already queued work remains available.
 
 ## Scheduled batches
 
