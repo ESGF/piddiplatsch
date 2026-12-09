@@ -8,6 +8,7 @@ from pathlib import Path
 from queue import Empty, SimpleQueue
 from threading import Thread
 
+from piddiplatsch.monitoring.citations import citation_status
 from piddiplatsch.monitoring.estimates import estimate_table_sizes
 from piddiplatsch.monitoring.health import database_health
 from piddiplatsch.monitoring.status import summarize_event_totals
@@ -44,6 +45,7 @@ class BackgroundMetrics:
                 health["projects"], status["handle_totals"]
             )
         status["table_sizes"] = self.latest.get("table_sizes")
+        status["citations"] = self.latest.get("citations")
         status["metrics"] = dict(
             sampling=self.worker is not None,
             counts_sampled_at=health.get("sampled_at") if health else None,
@@ -52,7 +54,7 @@ class BackgroundMetrics:
 
     def _sample(self):
         health = None
-        for kind in ("health", "table_sizes"):
+        for kind in ("citations", "health", "table_sizes"):
             try:
                 # Separate snapshots let counts appear before the size scan ends.
                 with closing(
@@ -60,7 +62,9 @@ class BackgroundMetrics:
                 ) as connection:
                     connection.execute("BEGIN")
                     sampled_at = datetime.now(UTC).isoformat()
-                    if kind == "health":
+                    if kind == "citations":
+                        value = citation_status(connection, self.project)
+                    elif kind == "health":
                         health = database_health(connection, None, fast=True)
                         value = dict(health)
                         if self.project:

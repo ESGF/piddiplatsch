@@ -9,6 +9,7 @@ from contextlib import closing
 from itertools import pairwise
 from pathlib import Path
 
+from piddiplatsch.monitoring.citations import citation_status
 from piddiplatsch.monitoring.estimates import estimate_table_sizes
 from piddiplatsch.monitoring.eta import publication_progress
 from piddiplatsch.monitoring.rates import processing_rates
@@ -81,6 +82,11 @@ def read_status(
         table_sizes = None
         if include_table_sizes:
             table_sizes = estimate_table_sizes(connection, health)
+        citations = (
+            citation_status(connection, project)
+            if include_health or include_table_sizes
+            else None
+        )
         if project:
             health["projects"] = [
                 row
@@ -150,6 +156,7 @@ def read_status(
         "event_totals": summarize_event_totals(health["projects"], handle_totals),
         "totals_since": totals_since,
         "table_sizes": table_sizes,
+        "citations": citations,
     }
 
 

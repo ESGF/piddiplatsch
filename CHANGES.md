@@ -4,6 +4,9 @@
 
 ### Added
 
+- `piddi top` shows cached DOI records, matched datasets, and pending/completed
+  citation refresh counts, with project filtering, JSON output, and background
+  sampling in live mode. Successful DOI mappings log their dataset ID and DOI at INFO.
 - Citation cache updates scan catalog IDs using project plugins and queue
   matching dataset-only DOI refreshes for normal sync. Requests are deduplicated,
   published DOIs are tracked transactionally, and failed publication resumes

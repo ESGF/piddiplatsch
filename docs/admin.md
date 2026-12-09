@@ -16,6 +16,25 @@ piddi top
 The full command path is `/usr/local/sbin/piddi`. Ctrl+C closes the display
 without stopping the services. Use `piddi top --once` for a single snapshot.
 
+The citation summary distinguishes **cached DOI records** from **matched datasets**:
+one citation can cover many catalog datasets. Matched datasets are the items
+tracked in `citation_work`, including ordinary publications with a cached DOI.
+It also shows datasets awaiting an update and those up to date. A dataset is up
+to date when its recorded published DOI matches the requested DOI and it has no
+active refresh work. Live counts are sampled in the background about once a
+minute; `--once` reads current counts. `--project NAME` filters the summary, and
+`--json` exposes it under `citations`. Older databases show unavailable counts
+without being upgraded by monitoring.
+
+Successful dataset mapping with a DOI writes an INFO message to the normal log:
+
+```text
+[map] Mapped DOI | project=cmip7 | dataset_id=MIP-DRS7.CMIP7.…v20261209 | doi=https://doi.org/…
+```
+
+The dataset ID includes its version. This reports mapping; publication may still
+be pending. Datasets without a DOI and failed mappings do not produce this line.
+
 | Status | Meaning |
 | --- | --- |
 | Harvest heartbeat updating | Harvest is running, including when Kafka is idle. |
