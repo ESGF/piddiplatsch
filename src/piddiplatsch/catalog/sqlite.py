@@ -17,7 +17,7 @@ from piddiplatsch.catalog.models import (
 )
 from piddiplatsch.exceptions import CatalogError
 
-_SCHEMA_VERSION = 5
+_SCHEMA_VERSION = 7
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS catalog_items (
     project TEXT NOT NULL, collection_id TEXT NOT NULL, item_id TEXT NOT NULL,
@@ -68,6 +68,21 @@ CREATE TABLE IF NOT EXISTS handle_outbox (
     published INTEGER NOT NULL DEFAULT 0 CHECK(published IN (0,1)),
     PRIMARY KEY(project,batch_id,position)
 );
+CREATE TABLE IF NOT EXISTS citations (
+    id TEXT PRIMARY KEY NOT NULL, doi_url TEXT NOT NULL,
+    project_id TEXT NOT NULL, activity_id TEXT NOT NULL,
+    institution_id TEXT NOT NULL, source_id TEXT NOT NULL, experiment_id TEXT NOT NULL,
+    domain_id TEXT, version INTEGER NOT NULL CHECK(version > 0), publication_timestamp TEXT,
+    last_seen_at TEXT NOT NULL, missing_since TEXT
+);
+CREATE INDEX IF NOT EXISTS citation_facets ON citations
+    (project_id, activity_id, institution_id, source_id, experiment_id, domain_id, version);
+CREATE TABLE IF NOT EXISTS citation_refreshes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, source_url TEXT NOT NULL,
+    refreshed_at TEXT NOT NULL, total_records INTEGER NOT NULL,
+    doi_records INTEGER NOT NULL, added INTEGER NOT NULL, updated INTEGER NOT NULL,
+    unchanged INTEGER NOT NULL, missing INTEGER NOT NULL
+);
 """
 
 
@@ -107,7 +122,7 @@ class SQLiteCatalog(BaseCatalog):
     """One project view of piddi.db. Connections belong to one thread.
 
     Read-only instances hold a stable snapshot. Writers use short explicit
-    transactions. Version 4 upgrades add the transactional publication outbox.
+    transactions. Older versions gain the outbox and citation cache on open.
     """
 
     def __init__(self, project, path, *, timeout=5.0, read_only=False):
@@ -128,6 +143,8 @@ class SQLiteCatalog(BaseCatalog):
                 self._execute("BEGIN")
                 if self._execute("PRAGMA user_version").fetchone()[0] not in (
                     4,
+                    5,
+                    6,
                     _SCHEMA_VERSION,
                 ):
                     raise CatalogError(
@@ -159,12 +176,37 @@ class SQLiteCatalog(BaseCatalog):
                         "Legacy database detected; start with a fresh piddi.db"
                     )
                 version = self._execute("PRAGMA user_version").fetchone()[0]
-                if version not in (0, 4, _SCHEMA_VERSION):
+                if version not in (0, 4, 5, 6, _SCHEMA_VERSION):
                     raise CatalogError("Unsupported database schema")
                 self._execute("PRAGMA journal_mode=WAL")
                 self._execute("PRAGMA synchronous=FULL")
+                migration = ""
+                if version == 6:
+                    columns = {
+                        row[1] for row in self._execute("PRAGMA table_info(citations)")
+                    }
+                    # Preserve citation data while removing draft bookkeeping.
+                    for column, sql in (
+                        (
+                            "first_seen_at",
+                            "ALTER TABLE citations DROP COLUMN first_seen_at;\n",
+                        ),
+                        (
+                            "updated_at",
+                            "ALTER TABLE citations DROP COLUMN updated_at;\n",
+                        ),
+                        (
+                            "doi_updated_at",
+                            "ALTER TABLE citations DROP COLUMN doi_updated_at;\n",
+                        ),
+                    ):
+                        if column in columns:
+                            migration += sql
                 self._require_connection().executescript(
-                    "BEGIN IMMEDIATE;\n" + _SCHEMA + "\nPRAGMA user_version=5;\nCOMMIT;"
+                    "BEGIN IMMEDIATE;\n"
+                    + migration
+                    + _SCHEMA
+                    + f"\nPRAGMA user_version={_SCHEMA_VERSION};\nCOMMIT;"
                 )
         except (OSError, sqlite3.Error, CatalogError) as exc:
             self.close()

@@ -52,6 +52,8 @@ tail -f /var/log/piddi/piddi.log
 
 Daily maintenance is enabled with harvest by default. It compresses closed files;
 deletion stays disabled unless configured.
+It then refreshes the DOI citation cache for all projects. Disable that step with
+`citations.enabled = false`; see [Citation cache](configuration.md#citation-cache).
 
 ## Enable publication
 

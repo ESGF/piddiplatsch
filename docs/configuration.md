@@ -92,6 +92,39 @@ in `catalog/patches.py`, then test its matching conditions, non-matching cases,
 operation order, and failed-patch rollback. Rules are built into Piddi rather than
 arbitrary executable expressions loaded from configuration.
 
+## Citation cache
+
+```toml
+[citations]
+enabled = true
+url = "https://cmip7-citations.ceda.ac.uk/api/citations/"
+timeout = 30
+```
+
+Run `piddi citations update` to fetch all projects from the CEDA service and
+upsert DOI-bearing records into the shared `piddi.db` in `catalog.directory`
+(or `consumer.output_dir`). The deployed daily maintenance service runs this
+command after storage maintenance, using its existing 02:00 UTC timer and up to
+15 minutes of randomized delay. Set `citations.enabled = false` to disable updates.
+
+The `citations` table uses the service's `id` as its text primary key. It stores
+the DOI URL, project/activity/institution/source/experiment facets, optional
+CORDEX `domain_id`, citation version, and publication timestamp. Citation versions
+are separate from dataset publication versions; all DOI-bearing versions are kept.
+Related papers in `cites` are not dataset DOIs and are excluded.
+
+Each refresh compares the fetched values with the cache and reports new, changed,
+unchanged, and missing records. `last_seen_at` tracks the latest sighting.
+Records absent from the DOI-bearing response are retained
+with `missing_since` set for review; reappearing records clear that flag.
+Successful refresh counts and the source URL are recorded in `citation_refreshes`.
+
+The complete response is fetched and validated before writing. Cache changes and
+refresh history commit together; network, validation, or database failures leave
+the previous cache intact and return a nonzero exit status. Overlapping refreshes
+are rejected. This command only updates the cache; it does not remap catalog items
+or publish Handles. Mapping continues to work offline.
+
 ## Scheduled batches
 
 ```toml

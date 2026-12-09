@@ -309,6 +309,7 @@ def test_maintenance_timer_is_deployed_with_the_harvest_service(playbook):
     assert "Persistent=true" in timer
     assert "Unit=piddi-maintenance.service" in timer
     assert "--silent maintain" in service
+    assert "--silent citations update" in service
     assert "User={{ piddi_user }}" in service
 
 

@@ -1,5 +1,5 @@
 [Unit]
-Description=Maintain Piddiplatsch archives and completed output
+Description=Maintain Piddiplatsch storage and refresh DOI citations
 RequiresMountsFor=/var/lib/piddi
 ConditionPathExists=!/var/lib/piddi/.disk-space-stop
 
@@ -9,6 +9,7 @@ User={{ piddi_user }}
 Group={{ piddi_group }}
 WorkingDirectory=/var/lib/piddi
 ExecStart={{ piddi_executable }} --config /etc/piddi/piddi.toml --silent maintain
+ExecStart={{ piddi_executable }} --config /etc/piddi/piddi.toml --silent citations update
 TimeoutStartSec=infinity
 Nice=19
 IOSchedulingClass=idle

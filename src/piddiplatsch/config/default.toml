@@ -12,6 +12,7 @@
 # - lookup: dataset version lookup adapters (map uses its catalog snapshot)
 # - catalog: local project catalogs maintained by harvest
 # - batch: scheduled mapping thresholds and ready-batch publication
+# - citations: daily DOI citation cache refresh
 # - stats: logging and live-status settings
 #
 # Full reference defaults; for site setup, start with etc/esgf-example.toml.
@@ -236,6 +237,13 @@ excluded_asset_keys = ["reference_file", "globus", "thumbnail", "quicklook"]
 
 [plugins.obs4mips.stac]
 collection = "obs4MIPs"
+
+[citations]
+# Refresh all projects' DOI-bearing citations in piddi.db via `piddi citations update`.
+# The daily maintenance service runs this after storage maintenance.
+enabled = true
+url = "https://cmip7-citations.ceda.ac.uk/api/citations/"
+timeout = 30
 
 [lookup]
 # Dataset version lookup: local catalog by default; "stac" is an explicit alternative.

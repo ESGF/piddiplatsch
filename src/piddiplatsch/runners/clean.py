@@ -28,10 +28,10 @@ def clean_outbox(settings, *, vacuum=False):
             connection.execute("BEGIN IMMEDIATE")
             try:
                 version = connection.execute("PRAGMA user_version").fetchone()[0]
-                if version not in (4, 5):
+                if version not in (4, 5, 6, 7):
                     raise ValueError("Unsupported piddi database schema")
                 counts = dict(outbox_batches=0, handle_outbox=0)
-                if version == 5:
+                if version >= 5:
                     connection.execute(
                         "CREATE TEMP TABLE clean_batches AS "
                         "SELECT project,batch_id FROM outbox_batches AS b "

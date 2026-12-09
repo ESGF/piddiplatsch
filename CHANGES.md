@@ -4,6 +4,10 @@
 
 ### Added
 
+- `piddi citations update` atomically upserts all projects' DOI-bearing CEDA
+  citations into `piddi.db`, tracks changes and missing records, and retains the
+  cache on failures. The daily maintenance service refreshes the cache after
+  storage maintenance; `[citations]` controls the endpoint, timeout, and enablement.
 - `piddi admin repair --project NAME` previews or atomically repairs catalog
   dataset/version indexes using current plugin rules; `--apply` preserves
   retained work, Kafka checkpoints and publication history without event replay.

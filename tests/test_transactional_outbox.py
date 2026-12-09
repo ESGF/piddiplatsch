@@ -270,7 +270,7 @@ def test_version_four_upgrade_imports_legacy_payloads_and_progress(queue, confir
     assert not worker.errors
     assert versions(backend) == [str(value) for value in range(confirmed + 1, 4)]
     with SQLiteCatalog("cmip7", queue, read_only=True) as catalog:
-        assert catalog._execute("PRAGMA user_version").fetchone()[0] == 5
+        assert catalog._execute("PRAGMA user_version").fetchone()[0] == 7
         assert catalog._execute("SELECT state FROM work_items").fetchone() == (
             "published",
         )
