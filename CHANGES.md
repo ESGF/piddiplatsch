@@ -4,6 +4,10 @@
 
 ### Added
 
+- Opt-in `empty_asset_alternate_reset` handles PATCH events that clear
+  alternates on missing assets or missing alternate fields. Skipped resets
+  are logged and counted without creating placeholder assets.
+
 - `piddi top` shows cached DOI records, matched datasets, and pending/completed
   citation refresh counts, with project filtering, JSON output, and background
   sampling in live mode. Successful DOI mappings log their dataset ID and DOI at INFO.

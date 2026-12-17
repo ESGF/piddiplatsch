@@ -57,7 +57,7 @@ kafka_commit_interval_seconds = 1.0
 # Uses the local catalog index; disable per run with map --no-version-history.
 version_history = true
 # Strict JSON Patch by default. Opt in to named compatibility rules, e.g.
-# patch_compatibility_rules = ["missing_asset_alternate"]
+# patch_compatibility_rules = ["missing_asset_alternate", "empty_asset_alternate_reset"]
 patch_compatibility_rules = []
 # Default database: <consumer.output_dir>/piddi.db. Override its directory:
 # directory = "/var/lib/piddi"

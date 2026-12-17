@@ -70,7 +70,7 @@ be handled by explicitly enabling named compatibility rules:
 
 ```toml
 [catalog]
-patch_compatibility_rules = ["missing_asset_alternate"]
+patch_compatibility_rules = ["missing_asset_alternate", "empty_asset_alternate_reset"]
 ```
 
 Rules apply to PATCH events across all projects and during dump recovery. They
@@ -78,7 +78,16 @@ run in configured order immediately before each operation; POST events are
 unchanged. The `missing_asset_alternate` rule creates an empty `alternate` object
 only for an `add` to `/assets/<existing-asset>/alternate/<replica>`. Missing assets,
 existing `alternate` values (including `null`), and unrelated paths are not
-repaired. Unknown rule names are configuration errors; `[]` restores strict mode.
+repaired by that rule.
+
+Use `empty_asset_alternate_reset` only when clearing alternates on an absent
+asset can be treated as redundant. It matches only `replace` operations with
+value `{}` at `/assets/<asset>/alternate`. If the asset is absent from an existing
+assets object, the rule skips that operation and records a repair. It never
+creates a file or restores missing file metadata. If the asset exists but lacks
+`alternate`, the rule creates the field before replacement. Existing fields are
+replaced normally. Each skipped reset or created field counts as one repair.
+Unknown rule names are configuration errors. Use `[]` to restore strict mode.
 
 The complete patch must still pass normal application and item validation.
 Compatibility never fetches remote state. Catalog snapshots and checkpoints

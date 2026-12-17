@@ -1,7 +1,7 @@
 """Opt-in, named compatibility rules around standard JSON Patch application.
 
-Rules prepare only known missing structures immediately before an operation.
-They never swallow failures or modify the archived publication.
+Rules can prepare missing structures or identify redundant operations.
+They never modify the archived publication.
 """
 
 from collections.abc import Callable
@@ -14,12 +14,19 @@ from jsonpointer import JsonPointer
 
 
 @dataclass(frozen=True)
+class RuleResult:
+    path: str
+    skip: bool = False
+
+
+@dataclass(frozen=True)
 class PatchRepair:
     rule: str
     path: str
+    skipped: bool = False
 
 
-def _missing_asset_alternate(item: Any, operation: dict) -> str | None:
+def _missing_asset_alternate(item: Any, operation: dict) -> RuleResult | None:
     if operation.get("op") != "add" or not isinstance(item, dict):
         return None
     parts = JsonPointer(operation["path"]).parts
@@ -35,13 +42,39 @@ def _missing_asset_alternate(item: Any, operation: dict) -> str | None:
     if not isinstance(asset, dict) or "alternate" in asset:
         return None
     asset["alternate"] = {}
-    return JsonPointer.from_parts(parts[:3]).path
+    return RuleResult(JsonPointer.from_parts(parts[:3]).path)
+
+
+def _empty_asset_alternate_reset(item: Any, operation: dict) -> RuleResult | None:
+    if operation.get("op") != "replace" or operation.get("value") != {}:
+        return None
+    path = operation["path"]
+    parts = JsonPointer(path).parts
+    if (
+        len(parts) != 3
+        or parts[0] != "assets"
+        or not parts[1]
+        or parts[2] != "alternate"
+    ):
+        return None
+    assets = item.get("assets") if isinstance(item, dict) else None
+    if not isinstance(assets, dict):
+        return None
+    if parts[1] not in assets:
+        # There is nothing to clear. Never fabricate a file or its href.
+        return RuleResult(path, skip=True)
+    asset = assets[parts[1]]
+    if isinstance(asset, dict) and "alternate" not in asset:
+        asset["alternate"] = {}
+        return RuleResult(path)
+    return None
 
 
 # Extend this registry with separately tested, narrowly scoped rules. List order
 # in configuration determines rule order for each operation.
-PATCH_RULES: dict[str, Callable[[Any, dict], str | None]] = {
+PATCH_RULES: dict[str, Callable[[Any, dict], RuleResult | None]] = {
     "missing_asset_alternate": _missing_asset_alternate,
+    "empty_asset_alternate_reset": _empty_asset_alternate_reset,
 }
 
 
@@ -74,8 +107,11 @@ def apply_patch(
     repairs = []
     for operation in patch:
         for name in names:
-            path = PATCH_RULES[name](working, operation)
-            if path is not None:
-                repairs.append(PatchRepair(name, path))
-        working = jsonpatch.JsonPatch([operation]).apply(working, in_place=True)
+            result = PATCH_RULES[name](working, operation)
+            if result is not None:
+                repairs.append(PatchRepair(name, result.path, result.skip))
+                if result.skip:
+                    break
+        else:
+            working = jsonpatch.JsonPatch([operation]).apply(working, in_place=True)
     return working, tuple(repairs)
