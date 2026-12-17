@@ -751,3 +751,35 @@ def test_failed_refresh_retains_previous_item_and_checkpoint(tmp_path, monkeypat
     with SQLiteCatalog("cmip6", tmp_path / "piddi.db", read_only=True) as catalog:
         assert catalog.get_item("CMIP6", "CMIP6.dataset.v1").item == item
         assert catalog.get_checkpoint("topic", 0).next_offset == 1
+
+
+@pytest.mark.parametrize("fail", [False, True])
+def test_cmip7_empty_alternate_resets_are_atomic(tmp_path, caplog, fail):
+    rule = "empty_asset_alternate_reset"
+    config._set(
+        "catalog", "patch_compatibility_rules", ["missing_asset_alternate", rule]
+    )
+    operations = [
+        {"op": "replace", "path": f"/assets/{key}/alternate", "value": {}}
+        for key in ["globus", *(f"mrfso_{i}.nc" for i in range(14))]
+    ]
+    if fail:
+        operations.append({"op": "remove", "path": "/missing"})
+    patch = patch_message(operations, project="CMIP7")
+    with closing(CatalogHarvester(tmp_path)) as harvester:
+        harvester.process_with_source(
+            "post", publication("CMIP7"), KafkaSource("topic", 0, 0)
+        )
+        source = KafkaSource("topic", 0, 1)
+        if fail:
+            with pytest.raises(CatalogError):
+                harvester.process_with_source("patch", patch, source)
+            assert rule not in caplog.text
+        else:
+            result = harvester.process_with_source("patch", patch, source)
+            assert result.patch_repairs == {rule: 15}
+            assert "skipped redundant reset of /assets/globus/alternate" in caplog.text
+        catalog = harvester._get_catalog("cmip7")
+        assert catalog.get_item("CMIP7", "CMIP7.dataset.v1").item["assets"] == {}
+        assert catalog.get_checkpoint("topic", 0).next_offset == (1 if fail else 2)
+        assert len(list(catalog.iter_pending(10))) == (1 if fail else 2)

@@ -354,8 +354,9 @@ class CatalogHarvester:
                 result.patch_repairs.get(repair.rule, 0) + 1
             )
             LOGGER.warning(
-                "PATCH compatibility rule %s created %s for %s/%s at Kafka %s/%s/%s",
+                "PATCH compatibility rule %s %s %s for %s/%s at Kafka %s/%s/%s",
                 repair.rule,
+                "skipped redundant reset of" if repair.skipped else "created",
                 repair.path,
                 entry.collection_id,
                 entry.item_id,

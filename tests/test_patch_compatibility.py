@@ -111,7 +111,7 @@ def test_strict_behavior_is_default():
 
 
 def test_new_named_rule_can_be_added_without_changing_patch_engine(monkeypatch):
-    from piddiplatsch.catalog.patches import PATCH_RULES
+    from piddiplatsch.catalog.patches import PATCH_RULES, RuleResult
 
     def extra_rule(item, operation):
         if (
@@ -119,7 +119,7 @@ def test_new_named_rule_can_be_added_without_changing_patch_engine(monkeypatch):
             and operation["path"] == "/properties/example/value"
         ):
             item["properties"]["example"] = {}
-            return "/properties/example"
+            return RuleResult("/properties/example")
         return None
 
     monkeypatch.setitem(PATCH_RULES, "example_rule", extra_rule)
@@ -134,3 +134,57 @@ def test_new_named_rule_can_be_added_without_changing_patch_engine(monkeypatch):
     )
     assert item["properties"]["example"]["value"] == "added"
     assert [repair.rule for repair in repairs] == [RULE, "example_rule"]
+
+
+RESET = "empty_asset_alternate_reset"
+
+
+def test_empty_reset_respects_current_assets_and_preserves_input():
+    item = {"assets": {"old": {"alternate": {"replica": {}}}}}
+    operations = [
+        {"op": "replace", "path": "/assets/a~1b/alternate", "value": {}},
+        {"op": "add", "path": "/assets/a~1b", "value": {"href": "file"}},
+        {"op": "replace", "path": "/assets/a~1b/alternate", "value": {}},
+        {"op": "replace", "path": "/assets/old/alternate", "value": {}},
+    ]
+    before = deepcopy((item, operations))
+    with pytest.raises(jsonpatch.JsonPointerException):
+        apply_patch(item, operations, [RULE])
+    patched, repairs = apply_patch(item, operations, [RULE, RESET])
+    assert patched["assets"] == {
+        "a/b": {"href": "file", "alternate": {}},
+        "old": {"alternate": {}},
+    }
+    assert [(r.path, r.skipped) for r in repairs] == [
+        ("/assets/a~1b/alternate", True),
+        ("/assets/a~1b/alternate", False),
+    ]
+    assert (item, operations) == before
+
+
+@pytest.mark.parametrize(
+    "operation",
+    [
+        {"op": "replace", "path": "/assets/file/alternate", "value": {"x": {}}},
+        {"op": "replace", "path": "/assets/file/alternate", "value": None},
+        {"op": "replace", "path": "/assets/file/alternate"},
+        {"op": "replace", "path": "/assets/file/alternate/x", "value": {}},
+        {"op": "replace", "path": "/assets/file/href", "value": {}},
+        {"op": "replace", "path": "/properties/file/alternate", "value": {}},
+        {"op": "add", "path": "/assets/file/alternate", "value": {}},
+        {"op": "remove", "path": "/assets/file/alternate"},
+        {"op": "test", "path": "/assets/file/alternate", "value": {}},
+    ],
+)
+def test_empty_reset_does_not_hide_unrelated_failures(operation):
+    with pytest.raises((jsonpatch.JsonPatchException, jsonpatch.JsonPointerException)):
+        apply_patch({"assets": {}, "properties": {}}, [operation], [RESET])
+
+
+@pytest.mark.parametrize("item", [{}, {"assets": []}, {"assets": {"file": None}}])
+def test_empty_reset_requires_valid_asset_structure(item):
+    operation = {"op": "replace", "path": "/assets/file/alternate", "value": {}}
+    with pytest.raises(
+        (jsonpatch.JsonPatchException, jsonpatch.JsonPointerException, TypeError)
+    ):
+        apply_patch(item, [operation], [RESET])
